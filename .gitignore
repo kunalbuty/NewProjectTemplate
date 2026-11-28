@@ -1,0 +1,40 @@
+# Local configuration and secrets; keep reusable examples.
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Python environments and generated files.
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+.coverage.*
+htmlcov/
+
+# Frontend dependencies and build output.
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+coverage/
+
+# Local editor and OS files.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+
+# Runtime logs and process state.
+*.log
+logs/
+.run/
