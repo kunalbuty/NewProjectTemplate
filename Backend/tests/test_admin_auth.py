@@ -2,10 +2,11 @@ from contextlib import contextmanager
 from unittest.mock import MagicMock
 
 import pytest
+from fastapi.testclient import TestClient
+
 from app.config import Config
 from app.main import create_app
 from app.services.auth_service import hash_token, password_hasher
-from fastapi.testclient import TestClient
 
 ORIGIN = {"Origin": "http://localhost:5174"}
 ACCOUNT = {

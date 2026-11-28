@@ -19,7 +19,8 @@ Setup installs Python and both frontends' dependencies, then prompts for:
 - Optional new Git repository URL (HTTPS or SSH). Setup switches `origin` for fetching and pushing, preserving files and commit history. Create the destination repository with your Git host first; setup does not create it or push commits. Enter skips this step. The choice is remembered on reruns; remove `REPOSITORY_CONFIGURED` from `.env` to prompt again.
 - MySQL host/port and development ports (available defaults are offered).
 - MySQL administrator credentials used only to create the database and account.
-- An initial application admin login, separate from the MySQL administrator.
+
+On a fresh database, setup creates the application administrator with username **admin** and password **admin**. This is separate from the MySQL administrator. Existing active admin accounts are preserved, and an existing `admin` account is never reset or re-enabled.
 
 It generates the application database password, saves project settings and application credentials to the root `.env` with mode 600, applies migrations, updates frontend package names/titles and branding, and offers to start everything. Administrator database credentials are not saved. The application MySQL account receives privileges only on its project schema, including the DDL privileges needed by migrations.
 
@@ -51,7 +52,7 @@ Default addresses:
 | Admin frontend | http://localhost:5174 |
 | Shared API docs | http://127.0.0.1:8000/docs |
 
-Both frontends proxy `/api` to the shared backend. Use `localhost` consistently in the browser. The admin dashboard creates, lists, enables, and disables users. Create a regular user there to log into the main placeholder page.
+Both frontends proxy `/api` to the shared backend. Use `localhost` consistently in the browser. The admin dashboard creates, lists, enables, and disables users. Regular users can also choose **Sign up** on the main login page; signup creates their account and signs them into the placeholder page. Public signup cannot create administrators.
 
 ## Configuration
 
@@ -119,11 +120,13 @@ From `Backend`:
 .venv/bin/python -m scripts.setup_db --seed-admin    # Create an admin
 ```
 
-Optional `--email` and `--name` arguments prefill account details. Noninteractive account creation can use `SEED_PASSWORD` or `SEED_ADMIN_PASSWORD` environment variables. Passwords must contain 12–128 characters.
+Optional `--email` and `--name` arguments prefill account details. Noninteractive account creation can use `SEED_PASSWORD` or `SEED_ADMIN_PASSWORD` environment variables.
+
+`COMPLEX_PASSWORD=false` is the default and allows passwords of 1–128 characters. Set it to `true` to require at least 12 characters with uppercase, lowercase, a number, and a symbol for signup, admin-created users, and CLI account creation. It does not invalidate existing passwords. The explicit bootstrap `admin` / `admin` account is exempt from this policy.
 
 Migrations run under an advisory lock and record checksums. Add a new numbered migration instead of editing an applied one. Inspect partial changes after failed DDL. The runner supports ordinary SQL, not client-side DELIMITER directives.
 
-Keep parameterized SQL in DAOs. Use `db.transaction()` and pass its connector to participating DAOs for atomic operations. User routes require `get_current_user`; admin routes require `get_current_admin`. Passwords use Argon2; only hashes of session tokens are stored. User/admin sessions and cookies are separate, and mutations check the appropriate configured origin. There is no public registration or password recovery.
+Keep parameterized SQL in DAOs. Use `db.transaction()` and pass its connector to participating DAOs for atomic operations. User routes require `get_current_user`; admin routes require `get_current_admin`. Passwords use Argon2; only hashes of session tokens are stored. User/admin sessions and cookies are separate, and mutations check the appropriate configured origin. Signup is public; email verification and password recovery are not included.
 
 ## Checks and reuse
 

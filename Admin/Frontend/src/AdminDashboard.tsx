@@ -206,9 +206,9 @@ export default function AdminDashboard({
                   type="password"
                   autoComplete="new-password"
                   required
-                  minLength={12}
+                  minLength={1}
                   maxLength={128}
-                  placeholder="At least 12 characters"
+                  placeholder="Enter an initial password"
                   disabled={busy}
                 />
               </div>

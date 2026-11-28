@@ -2,19 +2,20 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.api.admin.dependencies import get_admin_auth_service, get_current_admin
 from app.api.admin.schemas import (
+    AdminLoginRequest,
     CreateUserRequest,
     ManagedUserResponse,
     UserListResponse,
     UserStatusRequest,
 )
-from app.schemas import LoginRequest, UserResponse
+from app.schemas import UserResponse
 from app.services.admin_service import AdminService
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
 @router.post("/auth/login", response_model=UserResponse)
-def login(body: LoginRequest, request: Request, response: Response):
+def login(body: AdminLoginRequest, request: Request, response: Response):
     config = request.app.state.config
     admin, token = get_admin_auth_service(request).login(
         str(body.email), body.password, request.cookies.get(config.get("ADMIN_COOKIE_NAME"))
@@ -65,7 +66,7 @@ def list_users(
     dependencies=[Depends(get_current_admin)],
 )
 def create_user(body: CreateUserRequest, request: Request):
-    return AdminService(request.app.state.db).create_user(body)
+    return AdminService(request.app.state.db, request.app.state.config).create_user(body)
 
 
 @router.patch(

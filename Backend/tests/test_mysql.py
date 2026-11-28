@@ -4,13 +4,14 @@ import os
 import uuid
 
 import pytest
+from fastapi.testclient import TestClient
+
 from app.config import Config
 from app.data_access.admin_dao import AdminDAO
 from app.data_access.user_dao import UserDAO
 from app.db.db_connector import DBConnector
 from app.main import create_app
 from app.services.auth_service import password_hasher
-from fastapi.testclient import TestClient
 from scripts.setup_db import migrate
 
 pytestmark = [
@@ -22,6 +23,30 @@ pytestmark = [
 ]
 ORIGIN = {"Origin": "http://localhost:5173"}
 ADMIN_ORIGIN = {"Origin": "http://localhost:5174"}
+
+
+def test_signup_persists_user_and_session_without_admin_access():
+    config = Config(values={"COMPLEX_PASSWORD": False, "APP_ORIGIN": "http://localhost:5173"})
+    assert config.get("DB_NAME").endswith("_test")
+    migrate(config)
+    db = DBConnector(config)
+    email = f"signup-{uuid.uuid4().hex}@example.com"
+    body = {"email": email, "display_name": "New User", "password": "simple"}
+    try:
+        with TestClient(create_app(config, db)) as client:
+            response = client.post("/api/auth/signup", headers=ORIGIN, json=body)
+            assert response.status_code == 201
+            account = UserDAO(db).get_by_email(email)
+            assert password_hasher.verify("simple", account["password_hash"])
+            assert client.get("/api/content").status_code == 200
+            assert client.get("/api/admin/users").status_code == 401
+            assert AdminDAO(db).get_by_email(email) is None
+            assert client.post("/api/auth/signup", headers=ORIGIN, json=body).status_code == 409
+            assert client.get("/api/content").status_code == 200
+            assert client.post("/api/auth/logout", headers=ORIGIN).status_code == 204
+            assert client.post("/api/auth/login", headers=ORIGIN, json=body).status_code == 200
+    finally:
+        db.execute("DELETE FROM users WHERE email = %s", (email,))
 
 
 def test_shared_api_keeps_user_and_admin_authentication_separate():

@@ -2,11 +2,12 @@ from contextlib import contextmanager
 from unittest.mock import MagicMock
 
 import pytest
+from fastapi.testclient import TestClient
+from mysql.connector import OperationalError
+
 from app.config import Config
 from app.main import create_app
 from app.services.auth_service import hash_token, password_hasher
-from fastapi.testclient import TestClient
-from mysql.connector import OperationalError
 
 ORIGIN = {"Origin": "http://localhost:5173"}
 ACCOUNT = {

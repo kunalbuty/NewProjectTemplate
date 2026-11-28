@@ -10,3 +10,7 @@ class UserResponse(BaseModel):
     id: int
     email: str
     display_name: str
+
+
+class SignupRequest(LoginRequest):
+    display_name: str = Field(min_length=1, max_length=100, pattern=r"\S")

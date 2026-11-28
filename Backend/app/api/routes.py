@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Request, Response
 
 from app.api.dependencies import get_auth_service, get_current_user
-from app.schemas import LoginRequest, UserResponse
+from app.schemas import LoginRequest, SignupRequest, UserResponse
 
 router = APIRouter(prefix="/api")
 
@@ -23,6 +23,11 @@ def login(body: LoginRequest, request: Request, response: Response):
     user, token = get_auth_service(request).login(
         str(body.email), body.password, request.cookies.get(config.get("USER_COOKIE_NAME"))
     )
+    set_session_cookie(response, config, token)
+    return user
+
+
+def set_session_cookie(response, config, token):
     response.set_cookie(
         config.get("USER_COOKIE_NAME"),
         token,
@@ -32,6 +37,15 @@ def login(body: LoginRequest, request: Request, response: Response):
         max_age=config.get_int("SESSION_HOURS") * 3600,
         path="/api",
     )
+
+
+@router.post("/auth/signup", response_model=UserResponse, status_code=201, tags=["auth"])
+def signup(body: SignupRequest, request: Request, response: Response):
+    config = request.app.state.config
+    user, token = get_auth_service(request).register(
+        body, request.cookies.get(config.get("USER_COOKIE_NAME"))
+    )
+    set_session_cookie(response, config, token)
     return user
 
 

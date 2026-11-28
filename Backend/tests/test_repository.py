@@ -18,8 +18,13 @@ class RepositoryTests(unittest.TestCase):
             (root / "example.txt").write_text("keep me")
             git("add", "example.txt")
             git(
-                "-c", "user.name=Test", "-c", "user.email=test@example.com",
-                "commit", "-qm", "Initial",
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.com",
+                "commit",
+                "-qm",
+                "Initial",
             )
             head = git("rev-parse", "HEAD")
             git("remote", "add", "origin", "https://example.com/template.git")
@@ -41,8 +46,12 @@ class RepositoryTests(unittest.TestCase):
 
     def test_rejects_invalid_or_credential_bearing_urls(self):
         for url in (
-            "--help", "https://token@example.com/repo", "https://host/repo?token=x",
-            "ssh://user:password@host/repo", "https://", "git@host:repo\n",
+            "--help",
+            "https://token@example.com/repo",
+            "https://host/repo?token=x",
+            "ssh://user:password@host/repo",
+            "https://",
+            "git@host:repo\n",
         ):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 set_repository(Path.cwd(), url)

@@ -3,11 +3,13 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
+from mysql.connector import IntegrityError
 from pwdlib import PasswordHash
 
 from app.data_access.session_dao import SessionDAO
 from app.data_access.user_dao import UserDAO
 from app.logger import Logger
+from app.services.password_policy import validate_password
 
 password_hasher = PasswordHash.recommended()
 DUMMY_HASH = password_hasher.hash(secrets.token_urlsafe(32))
@@ -50,6 +52,32 @@ class AuthService:
         if not user:
             raise HTTPException(401, "Please sign in to continue.")
         return user
+
+    def register(self, body, old_token=None):
+        try:
+            validate_password(body.password, self.config)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        email = str(body.email).lower()
+        name = body.display_name.strip()
+        hashed = password_hasher.hash(body.password)
+        token = secrets.token_urlsafe(32)
+        expires = datetime.now(UTC).replace(tzinfo=None) + timedelta(
+            hours=self.config.get_int("SESSION_HOURS")
+        )
+        try:
+            with self.db.transaction() as tx:
+                user_id = UserDAO(tx).create(email, name, hashed)
+                sessions = SessionDAO(tx)
+                if old_token:
+                    sessions.delete(hash_token(old_token))
+                sessions.create(hash_token(token), user_id, expires)
+        except IntegrityError as exc:
+            if exc.errno == 1062:
+                raise HTTPException(409, "A user with that email already exists.") from exc
+            raise
+        self.log.Info("User registered; account_id=%s", user_id)
+        return {"id": user_id, "email": email, "display_name": name}, token
 
     def logout(self, token: str | None):
         if token:

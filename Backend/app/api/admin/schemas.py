@@ -1,12 +1,17 @@
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, Field
 
-from app.schemas import UserResponse
+from app.schemas import SignupRequest, UserResponse
 
 
-class CreateUserRequest(BaseModel):
-    email: EmailStr
-    display_name: str = Field(min_length=1, max_length=100, pattern=r"\S")
-    password: str = Field(min_length=12, max_length=128)
+class CreateUserRequest(SignupRequest):
+    pass
+
+
+class AdminLoginRequest(BaseModel):
+    email: EmailStr | Literal["admin"]
+    password: str = Field(min_length=1, max_length=128)
 
 
 class UserStatusRequest(BaseModel):

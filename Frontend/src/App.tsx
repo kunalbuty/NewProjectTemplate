@@ -27,16 +27,22 @@ function Brand({ light = false }: { light?: boolean }) {
 }
 
 function Login({ onLogin }: { onLogin: (user: User) => void }) {
+  const [signup, setSignup] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
+    if (signup && data.get('password') !== data.get('confirm_password')) {
+      setError('Passwords do not match.')
+      return
+    }
+    data.delete('confirm_password')
     setBusy(true)
     setError('')
     try {
-      const user = await api<User>('/auth/login', {
+      const user = await api<User>(signup ? '/auth/signup' : '/auth/login', {
         method: 'POST',
         body: JSON.stringify(Object.fromEntries(data)),
       })
@@ -80,9 +86,27 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
           <div className="small-icon">
             <Box size={24} />
           </div>
-          <h2>Welcome back</h2>
-          <p className="muted">Sign in to your account to get started.</p>
-          <form onSubmit={submit}>
+          <h2>{signup ? 'Create your account' : 'Welcome back'}</h2>
+          <p className="muted">
+            {signup
+              ? 'Sign up to start your workspace.'
+              : 'Sign in to your account to get started.'}
+          </p>
+          <form onSubmit={submit} key={signup ? 'signup' : 'login'}>
+            {signup && (
+              <>
+                <label htmlFor="display_name">Display name</label>
+                <input
+                  id="display_name"
+                  name="display_name"
+                  autoComplete="name"
+                  required
+                  maxLength={100}
+                  pattern=".*\S.*"
+                  disabled={busy}
+                />
+              </>
+            )}
             <label htmlFor="email">Email address</label>
             <input
               id="email"
@@ -99,23 +123,54 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
               id="password"
               name="password"
               type="password"
-              autoComplete="current-password"
+              autoComplete={signup ? 'new-password' : 'current-password'}
               placeholder="Enter your password"
               required
               maxLength={128}
               disabled={busy}
             />
+            {signup && (
+              <>
+                <label htmlFor="confirm_password">Confirm password</label>
+                <input
+                  id="confirm_password"
+                  name="confirm_password"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  maxLength={128}
+                  disabled={busy}
+                />
+              </>
+            )}
             {error && (
               <div className="error" role="alert">
                 {error}
               </div>
             )}
             <button className="primary" disabled={busy}>
-              {busy ? 'Signing in…' : 'Sign in'}
+              {busy
+                ? signup
+                  ? 'Creating account…'
+                  : 'Signing in…'
+                : signup
+                  ? 'Create account'
+                  : 'Sign in'}
             </button>
           </form>
           <p className="login-help">
-            Need access? Contact your workspace administrator.
+            {signup ? 'Already have an account? ' : 'New here? '}
+            <button
+              type="button"
+              className="text-button"
+              disabled={busy}
+              onClick={() => {
+                setSignup(!signup)
+                setError('')
+              }}
+            >
+              {signup ? 'Sign in' : 'Sign up'}
+            </button>
           </p>
         </div>
         <footer className="login-footer">

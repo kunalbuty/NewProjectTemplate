@@ -7,6 +7,8 @@ from pathlib import Path
 
 import mysql.connector
 import sqlparse
+from pydantic import EmailStr, TypeAdapter
+
 from app.config import Config
 from app.data_access.admin_dao import AdminDAO
 from app.data_access.admin_session_dao import AdminSessionDAO
@@ -14,8 +16,7 @@ from app.data_access.session_dao import SessionDAO
 from app.data_access.user_dao import UserDAO
 from app.db.db_connector import DBConnector
 from app.services.auth_service import password_hasher
-from pydantic import EmailStr, TypeAdapter
-
+from app.services.password_policy import validate_password
 from scripts.provision import provision
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "sql" / "migrations"
@@ -63,6 +64,16 @@ def migrate(config):
         connection.close()
 
 
+def seed_default_admin(config):
+    dao = AdminDAO(DBConnector(config))
+    if dao.get_by_email("admin"):
+        print("Default admin already exists; credentials and status unchanged.")
+        return
+    # Explicit bootstrap account; independent of the policy for newly chosen passwords.
+    dao.create("admin", "Administrator", password_hasher.hash("admin"))
+    print("Default application admin created. Username: admin  Password: admin")
+
+
 def seed_user(config, email=None, name=None, admin=False):
     label = "admin" if admin else "user"
     email = str(
@@ -77,9 +88,8 @@ def seed_user(config, email=None, name=None, admin=False):
         raise ValueError("Display name must be 1–100 characters.")
     password_env = "SEED_ADMIN_PASSWORD" if admin else "SEED_PASSWORD"
     supplied_password = config.get(password_env)
-    password = supplied_password or getpass.getpass(f"Initial {label} password (12+ chars): ")
-    if not 12 <= len(password) <= 128:
-        raise ValueError("Password must be 12–128 characters.")
+    password = supplied_password or getpass.getpass(f"Initial {label} password: ")
+    validate_password(password, config)
     if not supplied_password and password != getpass.getpass("Confirm password: "):
         raise ValueError("Passwords do not match.")
     dao.create(email, name, password_hasher.hash(password))

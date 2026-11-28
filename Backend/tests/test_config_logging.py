@@ -1,10 +1,11 @@
 import logging
 
 import pytest
+from fastapi.testclient import TestClient
+
 from app.config import Config
 from app.logger import Logger
 from app.main import create_app
-from fastapi.testclient import TestClient
 
 
 def test_config_quotes_types_and_environment_precedence(tmp_path, monkeypatch):

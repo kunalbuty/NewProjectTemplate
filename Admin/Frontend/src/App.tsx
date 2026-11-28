@@ -72,13 +72,13 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
           <h2>Admin sign in</h2>
           <p className="muted">Manage your workspace and user access.</p>
           <form onSubmit={submit}>
-            <label htmlFor="email">Email address</label>
+            <label htmlFor="email">Username or email</label>
             <input
               id="email"
               name="email"
-              type="email"
+              type="text"
               autoComplete="username"
-              placeholder="you@example.com"
+              placeholder="admin or you@example.com"
               required
               maxLength={254}
               disabled={busy}

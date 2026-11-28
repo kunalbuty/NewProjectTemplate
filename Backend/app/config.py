@@ -21,6 +21,7 @@ DEFAULTS = {
     "DB_PASSWORD": "",
     "DB_POOL_SIZE": "5",
     "COOKIE_SECURE": "false",
+    "COMPLEX_PASSWORD": "false",
     "SESSION_HOURS": "24",
     "LOG_DIR": "logs",
     "LOG_LEVEL": "INFO",
@@ -81,6 +82,7 @@ class Config:
             if not 1 <= self.get_int(key) <= maximum:
                 raise ValueError(f"{key} must be between 1 and {maximum}")
         self.get_bool("COOKIE_SECURE")
+        self.get_bool("COMPLEX_PASSWORD")
         for key in ("LOG_LEVEL", "LOG_CONSOLE_LEVEL"):
             if self.get(key).upper() not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
                 raise ValueError(f"Invalid {key}")

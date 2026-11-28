@@ -11,13 +11,13 @@ import subprocess
 import sys
 
 import mysql.connector
-from app.config import ROOT, Config
-from app.db.db_connector import DBConnector
 from dotenv import dotenv_values
 
+from app.config import ROOT, Config
+from app.db.db_connector import DBConnector
 from scripts.provision import connect_app, provision
 from scripts.repository import set_repository
-from scripts.setup_db import migrate, seed_user
+from scripts.setup_db import migrate, seed_default_admin
 
 
 def ask(label, default=None):
@@ -109,6 +109,7 @@ def configure():
     if saved.get("PROJECT_CONFIGURED") == "true":
         print(f"Reusing project configuration: {saved.get('APP_NAME')}")
         saved["PROJECT_ROOT"] = str(ROOT.resolve())
+        saved.setdefault("COMPLEX_PASSWORD", "false")
         write_env(path, saved)
         # Database credentials and ports remain stable on reruns.
         return saved
@@ -143,6 +144,7 @@ def configure():
             "DB_PASSWORD": secrets.token_urlsafe(32),
             "DB_POOL_SIZE": "5",
             "COOKIE_SECURE": "false",
+            "COMPLEX_PASSWORD": saved.get("COMPLEX_PASSWORD") or "false",
             "SESSION_HOURS": "24",
             "LOG_LEVEL": "INFO",
             "LOG_CONSOLE_LEVEL": "ERROR",
@@ -207,8 +209,7 @@ def main():
     db = DBConnector(config)
     has_admin = db.fetch_one("SELECT id FROM admins WHERE is_active = TRUE LIMIT 1")
     if not has_admin:
-        print("Create the initial application admin (separate from the MySQL administrator).")
-        seed_user(config, admin=True)
+        seed_default_admin(config)
     else:
         print("An active application admin already exists; its password is unchanged.")
     print(f"Setup complete. Main: {config.get('APP_ORIGIN')}  Admin: {config.get('ADMIN_ORIGIN')}")

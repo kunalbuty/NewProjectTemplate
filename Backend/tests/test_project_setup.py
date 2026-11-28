@@ -35,6 +35,10 @@ def test_project_metadata_and_existing_configuration_are_preserved(tmp_path, mon
     monkeypatch.setattr(
         "builtins.input", lambda _: (_ for _ in ()).throw(AssertionError("No prompt expected"))
     )
-    expected = {**values, "PROJECT_ROOT": str(tmp_path.resolve())}
+    expected = {
+        **values,
+        "PROJECT_ROOT": str(tmp_path.resolve()),
+        "COMPLEX_PASSWORD": "false",
+    }
     assert project_setup.configure() == expected
     assert dict(dotenv_values(tmp_path / ".env")) == expected
